@@ -29,7 +29,7 @@ pipeline {
                 echo 'Performing SonarQube analysis'
 
                 withSonarQubeEnv('SonarQube') {
-                    bat 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.2.0.4988:sonar -Dsonar.projectKey=Second-IA'
+                    bat 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.2.0.4988:sonar -Dsonar.projectKey=Second-IA -Dsonar.scanner.skipJreProvisioning=true'
                 }
             }
         }
