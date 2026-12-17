@@ -1,6 +1,10 @@
 pipeline {
 
     agent any
+    
+    tools {
+	    maven 'Maven'
+	}
 
     environment {
         DOCKER_IMAGE = 'ramyamr1906/second-ia'
