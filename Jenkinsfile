@@ -1,86 +1,75 @@
-
 pipeline {
+
     agent any
 
-    tools {
-        jdk 'JDK25'
-        maven 'Maven3'
-    }
-
     environment {
-        IMAGE_NAME = 'ramyamr1906/second-ia'
-        IMAGE_TAG = 'latest'
+        DOCKER_IMAGE = 'ramyamr1906/second-ia'
     }
 
     stages {
 
-        stage('Checkout') {
+        stage('Git Checkout') {
             steps {
+                echo 'Fetching code from GitHub'
                 checkout scm
             }
         }
 
         stage('Build and Test') {
             steps {
+                echo 'Building Java project and running tests'
+
                 bat 'mvn clean verify'
             }
         }
 
         stage('SonarQube Analysis') {
             steps {
-                withCredentials([
-                    string(
-                        credentialsId: 'sonarqube-tokens',
-                        variable: 'SONAR_TOKEN'
-                    )
-                ]) {
-                    withSonarQubeEnv('Second-IA') {
-                        bat 'mvn sonar:sonar -Dsonar.projectKey=Second-IA -Dsonar.token=%SONAR_TOKEN%'
-                    }
+
+                echo 'Analysing code using SonarQube'
+
+                withSonarQubeEnv('SonarQube') {
+
+                    bat 'mvn sonar:sonar -Dsonar.projectKey=Second-IA'
+
                 }
             }
         }
 
         stage('Docker Build') {
             steps {
-                bat 'docker build -t %IMAGE_NAME%:%IMAGE_TAG% .'
+
+                echo 'Building Docker Image'
+
+                bat 'docker build -t %DOCKER_IMAGE%:latest .'
+
             }
         }
 
         stage('Docker Hub Push') {
             steps {
+
+                echo 'Pushing image to Docker Hub'
+
                 withCredentials([
                     usernamePassword(
-                        credentialsId: 'second-ia-dockerhub',
+                        credentialsId: 'dockerhub-creds',
                         usernameVariable: 'DOCKER_USER',
                         passwordVariable: 'DOCKER_TOKEN'
                     )
                 ]) {
-                    bat '''
-                        echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
-                        if errorlevel 1 exit /b 1
 
-                        docker push %IMAGE_NAME%:%IMAGE_TAG%
-                        if errorlevel 1 exit /b 1
+                    bat 'echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin'
 
-                        docker logout
-                    '''
+                    bat 'docker push %DOCKER_IMAGE%:latest'
+
+                    bat 'docker logout'
+
                 }
+
             }
         }
+
     }
 
-    post {
-        success {
-            echo 'Combined CI/CD Pipeline Successful!'
-        }
-
-        failure {
-            echo 'Pipeline Failed. Check Console Output.'
-        }
-
-        always {
-            echo 'Pipeline execution completed.'
-        }
-    }
 }
